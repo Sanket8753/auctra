@@ -12,11 +12,15 @@ export function App() {
     event.preventDefault();
     const values = Object.fromEntries(new FormData(event.currentTarget));
     const endpoint = mode === 'login' ? '/auth/login' : '/auth/register';
-    const response = await fetch(`${apiUrl}${endpoint}`, { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(values) });
-    const result = await response.json();
-    if (!response.ok) return setMessage(result.message ?? 'Something went wrong.');
-    setSession(result);
-    setMessage('You are signed in. Your protected dashboard will grow in later stages.');
+    try {
+      const response = await fetch(`${apiUrl}${endpoint}`, { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(values) });
+      const result = await response.json();
+      if (!response.ok) return setMessage(result.message ?? 'Something went wrong.');
+      setSession(result);
+      setMessage('You are signed in. Your protected dashboard will grow in later stages.');
+    } catch {
+      setMessage('Cannot reach the API. Confirm that the backend is running on port 3001.');
+    }
   }
 
   if (session) return <main className="min-h-screen bg-slate-950 px-6 py-24 text-slate-100"><section className="mx-auto max-w-2xl rounded-2xl border border-slate-700 p-8"><p className="text-cyan-400">SIGNED IN AS {session.user.role}</p><h1 className="mt-2 text-4xl font-bold">Welcome, {session.user.displayName}</h1><p className="mt-4 text-slate-300">{session.user.email}</p><p className="mt-8 text-slate-400">Authentication is working. Auction features come later.</p></section></main>;
