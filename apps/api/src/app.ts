@@ -1,5 +1,8 @@
 import cors from 'cors';
+import cookieParser from 'cookie-parser';
 import express from 'express';
+
+import { authRouter } from './auth/auth.router.js';
 
 export const app = express();
 
@@ -8,6 +11,7 @@ app.use(
     origin: process.env.WEB_ORIGIN ?? 'http://localhost:5173',
   }),
 );
+app.use(cookieParser());
 app.use(express.json());
 
 app.get('/health', (_request, response) => {
@@ -16,3 +20,5 @@ app.get('/health', (_request, response) => {
     service: 'auctra-api',
   });
 });
+
+app.use('/auth', authRouter);
