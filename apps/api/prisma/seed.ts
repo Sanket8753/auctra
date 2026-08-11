@@ -49,6 +49,45 @@ async function main() {
       roleId: roleByName.get(RoleName.BUYER)!,
     },
   });
+
+  const demoSeller = await prisma.user.findUniqueOrThrow({ where: { email: 'seller@auctra.local' } });
+  const now = new Date();
+  const liveStartsAt = new Date(now.getTime() - 10 * 60 * 1000);
+  const liveEndsAt = new Date(now.getTime() + 24 * 60 * 60 * 1000);
+  const scheduledStartsAt = new Date(now.getTime() + 24 * 60 * 60 * 1000);
+  const scheduledEndsAt = new Date(now.getTime() + 48 * 60 * 60 * 1000);
+
+  const samples = [
+    {
+      title: 'Vintage Camera Collection',
+      description: 'A carefully maintained collection of vintage film cameras with original lenses and carrying case.',
+      category: 'Collectibles',
+      startingPrice: 5000,
+      reservePrice: 8500,
+      currentPrice: 5000,
+      minimumIncrement: 250,
+      status: 'LIVE' as const,
+      startsAt: liveStartsAt,
+      endsAt: liveEndsAt,
+    },
+    {
+      title: 'Handcrafted Walnut Desk',
+      description: 'A solid walnut writing desk with three drawers, hand-finished surface, and a classic contemporary design.',
+      category: 'Furniture',
+      startingPrice: 12000,
+      reservePrice: 18000,
+      currentPrice: 12000,
+      minimumIncrement: 500,
+      status: 'SCHEDULED' as const,
+      startsAt: scheduledStartsAt,
+      endsAt: scheduledEndsAt,
+    },
+  ];
+
+  for (const sample of samples) {
+    const existing = await prisma.auction.findFirst({ where: { title: sample.title, sellerId: demoSeller.id } });
+    if (!existing) await prisma.auction.create({ data: { ...sample, sellerId: demoSeller.id } });
+  }
 }
 
 main()
