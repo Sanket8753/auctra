@@ -119,6 +119,7 @@ model Auction {
   currentPrice     Decimal       @db.Decimal(12, 2)
   minimumIncrement Decimal       @db.Decimal(12, 2)
   status           AuctionStatus @default(DRAFT)
+  reviewNote       String?
   startsAt         DateTime?
   endsAt           DateTime?
   sellerId         String

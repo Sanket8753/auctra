@@ -3,6 +3,7 @@ import cookieParser from 'cookie-parser';
 import express from 'express';
 
 import { authRouter } from './auth/auth.router.js';
+import { auctionRouter } from './auctions/auction.router.js';
 
 export const app = express();
 
@@ -23,3 +24,4 @@ app.get('/health', (_request, response) => {
 });
 
 app.use('/auth', authRouter);
+app.use('/auctions', auctionRouter);
