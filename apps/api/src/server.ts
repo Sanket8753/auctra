@@ -1,6 +1,7 @@
 import { app } from './app.js';
 import { createServer } from 'node:http';
 import { Server } from 'socket.io';
+import { finalizeExpiredAuctions } from './orders/auction-finalization.service.js';
 
 const port = Number(process.env.PORT ?? 3001);
 
@@ -11,4 +12,6 @@ io.on('connection', (socket) => socket.on('auction:join', (auctionId: string) =>
 
 server.listen(port, () => {
   console.log(`Auctra API listening on http://localhost:${port}`);
+  void finalizeExpiredAuctions();
+  setInterval(() => void finalizeExpiredAuctions(), 30_000);
 });
