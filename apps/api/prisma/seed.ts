@@ -16,6 +16,7 @@ async function main() {
 
   const roleByName = new Map(roles.map((role) => [role.name, role.id]));
   const adminPasswordHash = await bcrypt.hash('Admin@123', 12);
+  const demoSellerPasswordHash = await bcrypt.hash('Seller@123', 12);
 
   await prisma.user.upsert({
     where: { email: 'admin@auctra.local' },
@@ -30,11 +31,11 @@ async function main() {
 
   await prisma.user.upsert({
     where: { email: 'seller@auctra.local' },
-    update: {},
+    update: { passwordHash: demoSellerPasswordHash },
     create: {
       email: 'seller@auctra.local',
       displayName: 'Demo Seller',
-      passwordHash: 'development-only-placeholder-not-a-real-password',
+      passwordHash: demoSellerPasswordHash,
       roleId: roleByName.get(RoleName.SELLER)!,
     },
   });
