@@ -87,6 +87,7 @@ model User {
   role                     Role                     @relation(fields: [roleId], references: [id])
   auctions                 Auction[]                @relation("SellerAuctions")
   bids                     Bid[]
+  autoBids                 AutoBid[]
   watchlistEntries         Watchlist[]
   notifications            Notification[]
   purchases                Order[]                  @relation("BuyerOrders")
@@ -129,6 +130,7 @@ model Auction {
   seller           User          @relation("SellerAuctions", fields: [sellerId], references: [id])
   images           AuctionImage[]
   bids             Bid[]
+  autoBids         AutoBid[]
   watchlistEntries Watchlist[]
   order            Order?
   auditLogs        AuditLog[]
@@ -161,6 +163,21 @@ model Bid {
 
   @@index([auctionId, createdAt])
   @@index([bidderId, createdAt])
+}
+
+model AutoBid {
+  id        String   @id @default(cuid())
+  auctionId String
+  bidderId  String
+  maximum   Decimal  @db.Decimal(12, 2)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  auction   Auction  @relation(fields: [auctionId], references: [id], onDelete: Cascade)
+  bidder    User     @relation(fields: [bidderId], references: [id], onDelete: Cascade)
+
+  @@unique([auctionId, bidderId])
+  @@index([auctionId, isActive])
 }
 
 model Watchlist {
