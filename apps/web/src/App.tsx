@@ -28,7 +28,7 @@ export function App() {
     }
   }
 
-  if (session?.user.role === 'BUYER') return <Marketplace onSignIn={() => setView('auth')} accessToken={session.accessToken} />;
+  if (session?.user.role === 'BUYER') return <Marketplace onSignIn={() => setView('auth')} accessToken={session.accessToken} userLabel={`${session.user.displayName} (${session.user.email})`} />;
   if (session) return <main className="min-h-screen bg-slate-950 px-6 py-24 text-slate-100"><section className="mx-auto max-w-2xl rounded-2xl border border-slate-700 p-8"><p className="text-cyan-400">SIGNED IN AS {session.user.role}</p><h1 className="mt-2 text-4xl font-bold">Welcome, {session.user.displayName}</h1><p className="mt-4 text-slate-300">{session.user.email}</p>{session.user.role === 'SELLER' ? <AuctionDashboard accessToken={session.accessToken} /> : <AdminDashboard accessToken={session.accessToken} />}</section></main>;
 
   if (view === 'marketplace') return <Marketplace onSignIn={() => setView('auth')} />;

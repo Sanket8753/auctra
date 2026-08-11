@@ -6,6 +6,7 @@ import { authRouter } from './auth/auth.router.js';
 import { auctionRouter } from './auctions/auction.router.js';
 import { discoveryRouter } from './auctions/discovery.router.js';
 import { bidRouter } from './bids/bid.router.js';
+import { autoBidRouter } from './bids/auto-bid.router.js';
 
 export const app = express();
 
@@ -29,3 +30,4 @@ app.use('/auth', authRouter);
 app.use('/auctions', auctionRouter);
 app.use('/api', discoveryRouter);
 app.use('/api', bidRouter);
+app.use('/api', autoBidRouter);
