@@ -57,6 +57,11 @@ auctionRouter.get('/admin/pending', requireRole('ADMIN'), async (_request, respo
   return response.json({ auctions });
 });
 
+auctionRouter.get('/admin/approved', requireRole('ADMIN'), async (_request, response) => {
+  const auctions = await prisma.auction.findMany({ where: { status: 'APPROVED' }, include: { seller: { select: { displayName: true, email: true } } }, orderBy: { updatedAt: 'asc' } });
+  return response.json({ auctions });
+});
+
 auctionRouter.post('/admin/:auctionId/review', requireRole('ADMIN'), async (request: AuthenticatedRequest, response) => {
   const auctionId = request.params.auctionId as string;
   const parsed = reviewAuctionSchema.safeParse(request.body);

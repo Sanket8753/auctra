@@ -4,6 +4,7 @@ import express from 'express';
 
 import { authRouter } from './auth/auth.router.js';
 import { auctionRouter } from './auctions/auction.router.js';
+import { discoveryRouter } from './auctions/discovery.router.js';
 
 export const app = express();
 
@@ -25,3 +26,4 @@ app.get('/health', (_request, response) => {
 
 app.use('/auth', authRouter);
 app.use('/auctions', auctionRouter);
+app.use('/api', discoveryRouter);

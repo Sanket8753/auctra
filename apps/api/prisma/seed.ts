@@ -1,4 +1,5 @@
 import { PrismaClient, RoleName } from '@prisma/client';
+import bcrypt from 'bcryptjs';
 
 const prisma = new PrismaClient();
 
@@ -14,6 +15,18 @@ async function main() {
   );
 
   const roleByName = new Map(roles.map((role) => [role.name, role.id]));
+  const adminPasswordHash = await bcrypt.hash('Admin@123', 12);
+
+  await prisma.user.upsert({
+    where: { email: 'admin@auctra.local' },
+    update: {},
+    create: {
+      email: 'admin@auctra.local',
+      displayName: 'Local Admin',
+      passwordHash: adminPasswordHash,
+      roleId: roleByName.get(RoleName.ADMIN)!,
+    },
+  });
 
   await prisma.user.upsert({
     where: { email: 'seller@auctra.local' },
