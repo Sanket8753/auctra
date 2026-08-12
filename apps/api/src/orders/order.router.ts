@@ -5,6 +5,8 @@ import { z } from 'zod';
 import { requireAuthentication, requireRole, type AuthenticatedRequest } from '../auth/auth.middleware.js';
 import { prisma } from '../lib/prisma.js';
 import { finalizeExpiredAuctions } from './auction-finalization.service.js';
+import { notify } from '../notifications/notification.service.js';
+import type { Server } from 'socket.io';
 
 export const orderRouter = Router();
 orderRouter.use(requireAuthentication);
@@ -37,6 +39,7 @@ orderRouter.post('/orders/:orderId/pay-demo', requireRole('BUYER'), async (reque
     await transaction.auditLog.create({ data: { actorId: request.auth!.userId, entityType: 'Order', entityId: order.id, auctionId: order.auctionId, action: 'DEMO_PAYMENT_COMPLETED' } });
     return transaction.order.update({ where: { id: order.id }, data: { status: OrderStatus.PAID }, include: { auction: { select: { title: true } }, seller: { select: { displayName: true } }, payment: true } });
   });
+  await notify(order.sellerId, 'PAYMENT_UPDATE', 'Payment received', `Payment was completed for “${updated.auction.title}”. You can now ship the order.`, request.app.get('io') as Server | undefined);
   return response.json({ order: updated, message: 'Demo payment completed. No real money was processed.' });
 });
 
@@ -51,6 +54,7 @@ orderRouter.post('/orders/:orderId/ship', requireRole('SELLER'), async (request:
     await transaction.auditLog.create({ data: { actorId: request.auth!.userId, entityType: 'Order', entityId: order.id, auctionId: order.auctionId, action: 'ORDER_SHIPPED', details: parsed.data } });
     return transaction.order.update({ where: { id: order.id }, data: { status: OrderStatus.SHIPPED } });
   });
+  await notify(order.buyerId, 'DELIVERY_UPDATE', 'Order shipped', `Your order has shipped with ${parsed.data.carrier}. Tracking: ${parsed.data.trackingNumber}.`, request.app.get('io') as Server | undefined);
   return response.json({ order: updated, message: 'Order marked as shipped.' });
 });
 
@@ -63,10 +67,11 @@ orderRouter.post('/orders/:orderId/confirm-delivery', requireRole('BUYER'), asyn
     await transaction.auditLog.create({ data: { actorId: request.auth!.userId, entityType: 'Order', entityId: order.id, auctionId: order.auctionId, action: 'DELIVERY_CONFIRMED_BY_BUYER' } });
     return transaction.order.update({ where: { id: order.id }, data: { status: OrderStatus.DELIVERED } });
   });
+  await notify(order.sellerId, 'DELIVERY_UPDATE', 'Delivery confirmed', 'The buyer confirmed that the item was delivered.', request.app.get('io') as Server | undefined);
   return response.json({ order: updated, message: 'Delivery confirmed. This order is complete.' });
 });
 
-orderRouter.post('/admin/finalize-expired-auctions', requireRole('ADMIN'), async (_request, response) => {
-  const results = await finalizeExpiredAuctions();
+orderRouter.post('/admin/finalize-expired-auctions', requireRole('ADMIN'), async (request, response) => {
+  const results = await finalizeExpiredAuctions(request.app.get('io') as Server | undefined);
   return response.json({ results, message: results.length ? 'Expired auctions finalised.' : 'No expired live auctions need finalising.' });
 });

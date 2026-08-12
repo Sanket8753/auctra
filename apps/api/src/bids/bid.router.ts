@@ -5,6 +5,7 @@ import { z } from 'zod';
 
 import { requireAuthentication, requireRole, type AuthenticatedRequest } from '../auth/auth.middleware.js';
 import { prisma } from '../lib/prisma.js';
+import { notify } from '../notifications/notification.service.js';
 
 export const bidRouter = Router();
 const bidSchema = z.object({ amount: z.coerce.number().positive() });
@@ -20,6 +21,7 @@ bidRouter.post('/auctions/:auctionId/bids', requireAuthentication, requireRole('
       if (auction.sellerId === request.auth!.userId) throw new Error('Sellers cannot bid on their own auction.');
       const minimum = new Prisma.Decimal(auction.currentPrice).plus(auction.minimumIncrement);
       if (new Prisma.Decimal(parsed.data.amount).lt(minimum)) throw new Error(`Bid must be at least ₹${minimum.toFixed(2)}.`);
+      const previousHighestBid = await transaction.bid.findFirst({ where: { auctionId }, orderBy: [{ amount: 'desc' }, { createdAt: 'asc' }] });
       const created = await transaction.bid.create({ data: { auctionId, bidderId: request.auth!.userId, amount: new Prisma.Decimal(parsed.data.amount) } });
       await transaction.auction.update({ where: { id: auctionId }, data: { currentPrice: created.amount } });
       await transaction.auditLog.create({ data: { actorId: request.auth!.userId, auctionId, entityType: 'Auction', entityId: auctionId, action: 'BID_PLACED', details: { amount: parsed.data.amount } } });
@@ -31,27 +33,28 @@ bidRouter.post('/auctions/:auctionId/bids', requireAuthentication, requireRole('
         orderBy: [{ maximum: 'desc' }, { createdAt: 'asc' }]
       });
       const [winner, runnerUp] = autoBids;
-      if (!winner) return { bid: created, price: created.amount };
+      if (!winner) return { bid: created, price: created.amount, outbidUserId: previousHighestBid?.bidderId };
 
       const competingAmount = runnerUp
         ? Prisma.Decimal.max(runnerUp.maximum, created.amount)
         : created.amount;
-      if (winner.maximum.lte(competingAmount)) return { bid: created, price: created.amount };
+      if (winner.maximum.lte(competingAmount)) return { bid: created, price: created.amount, outbidUserId: previousHighestBid?.bidderId };
 
       const resolvedPrice = Prisma.Decimal.min(
         winner.maximum,
         competingAmount.plus(auction.minimumIncrement)
       );
-      if (resolvedPrice.lte(created.amount)) return { bid: created, price: created.amount };
+      if (resolvedPrice.lte(created.amount)) return { bid: created, price: created.amount, outbidUserId: previousHighestBid?.bidderId };
 
       const automaticBid = await transaction.bid.create({
         data: { auctionId, bidderId: winner.bidderId, amount: resolvedPrice }
       });
       await transaction.auction.update({ where: { id: auctionId }, data: { currentPrice: resolvedPrice } });
-      return { bid: created, price: automaticBid.amount };
+      return { bid: created, price: automaticBid.amount, outbidUserId: created.bidderId };
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
     const io = request.app.get('io') as Server | undefined;
     io?.to(`auction:${auctionId}`).emit('auction:bid', { auctionId, amount: outcome.price.toString() });
+    if (outcome.outbidUserId && outcome.outbidUserId !== request.auth!.userId) await notify(outcome.outbidUserId, 'OUTBID', 'You have been outbid', 'Another bidder placed a higher bid. Review the auction to bid again.', io);
     return response.status(201).json({ bid: outcome.bid, currentPrice: outcome.price });
   } catch (error) {
     return response.status(409).json({ message: (error as Error).message });

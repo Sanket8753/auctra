@@ -1,10 +1,12 @@
 import { AuctionStatus, Prisma } from '@prisma/client';
 import { Router } from 'express';
+import type { Server } from 'socket.io';
 
 import { requireAuthentication, requireRole, type AuthenticatedRequest } from '../auth/auth.middleware.js';
 import { prisma } from '../lib/prisma.js';
 import { createAuctionSchema, reviewAuctionSchema, scheduleAuctionSchema, systemTransitionSchema, updateAuctionSchema } from './auction.schemas.js';
 import { assertTransition } from './auction.workflow.js';
+import { notify } from '../notifications/notification.service.js';
 
 export const auctionRouter = Router();
 const money = (value: number) => new Prisma.Decimal(value);
@@ -71,6 +73,8 @@ auctionRouter.post('/admin/:auctionId/review', requireRole('ADMIN'), async (requ
   try { assertTransition(auction.status, parsed.data.decision); } catch (error) { return response.status(409).json({ message: (error as Error).message }); }
   const updated = await prisma.auction.update({ where: { id: auction.id }, data: { status: parsed.data.decision, reviewNote: parsed.data.note } });
   await audit(request.auth!.userId, auction.id, `AUCTION_REVIEWED_${parsed.data.decision}`, { note: parsed.data.note });
+  const io = request.app.get('io') as Server | undefined;
+  await notify(auction.sellerId, 'AUCTION_UPDATE', parsed.data.decision === 'APPROVED' ? 'Auction approved' : 'Changes requested', parsed.data.decision === 'APPROVED' ? `Your auction “${auction.title}” was approved.` : `An admin requested changes to “${auction.title}”: ${parsed.data.note}`, io);
   return response.json({ auction: updated });
 });
 
@@ -83,6 +87,7 @@ auctionRouter.post('/admin/:auctionId/schedule', requireRole('ADMIN'), async (re
   try { assertTransition(auction.status, AuctionStatus.SCHEDULED); } catch (error) { return response.status(409).json({ message: (error as Error).message }); }
   const updated = await prisma.auction.update({ where: { id: auction.id }, data: { status: 'SCHEDULED', startsAt: parsed.data.startsAt, endsAt: parsed.data.endsAt } });
   await audit(request.auth!.userId, auction.id, 'AUCTION_SCHEDULED', { startsAt: parsed.data.startsAt.toISOString(), endsAt: parsed.data.endsAt.toISOString() });
+  await notify(auction.sellerId, 'AUCTION_UPDATE', 'Auction scheduled', `Your auction “${auction.title}” is scheduled for ${parsed.data.startsAt.toLocaleString()}.`, request.app.get('io') as Server | undefined);
   return response.json({ auction: updated });
 });
 
