@@ -67,6 +67,13 @@ enum NotificationType {
   SYSTEM
 }
 
+enum ReportStatus {
+  OPEN
+  REVIEWED
+  ACTIONED
+  DISMISSED
+}
+
 model Role {
   id        String   @id @default(cuid())
   name      RoleName @unique
@@ -81,6 +88,9 @@ model User {
   displayName              String
   isEmailVerified          Boolean                  @default(false)
   sellerVerificationStatus SellerVerificationStatus @default(NOT_REQUESTED)
+  suspendedAt              DateTime?
+  suspensionEndsAt         DateTime?
+  suspensionReason         String?
   roleId                   String
   createdAt                DateTime                 @default(now())
   updatedAt                DateTime                 @updatedAt
@@ -94,8 +104,26 @@ model User {
   sales                    Order[]                  @relation("SellerOrders")
   auditLogs                AuditLog[]
   refreshTokens            RefreshToken[]
+  reportsFiled             UserReport[]             @relation("ReportsFiled")
+  reportsReceived          UserReport[]             @relation("ReportsReceived")
 
   @@index([roleId])
+  @@index([suspensionEndsAt])
+}
+
+model UserReport {
+  id             String       @id @default(cuid())
+  reason         String
+  status         ReportStatus @default(OPEN)
+  reporterId     String
+  reportedUserId String
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  reporter       User         @relation("ReportsFiled", fields: [reporterId], references: [id], onDelete: Cascade)
+  reportedUser   User         @relation("ReportsReceived", fields: [reportedUserId], references: [id], onDelete: Cascade)
+
+  @@index([reportedUserId, status, createdAt])
+  @@index([reporterId, createdAt])
 }
 
 model RefreshToken {

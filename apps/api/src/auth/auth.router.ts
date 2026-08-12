@@ -14,6 +14,7 @@ const cookieOptions = { httpOnly: true, sameSite: 'strict' as const, secure: pro
 
 type PublicUserSource = { id: string; email: string; displayName: string; role: { name: RoleName } };
 const publicUser = (user: PublicUserSource) => ({ id: user.id, email: user.email, displayName: user.displayName, role: user.role.name });
+const hasActiveSuspension = (user: { suspendedAt: Date | null; suspensionEndsAt: Date | null }) => Boolean(user.suspendedAt && (!user.suspensionEndsAt || user.suspensionEndsAt > new Date()));
 
 async function createSession(response: Response, user: Pick<PublicUserSource, 'id' | 'role'>) {
   const accessToken = createAccessToken({ id: user.id, role: user.role.name });
@@ -44,6 +45,7 @@ authRouter.post('/login', async (request: Request, response: Response) => {
   if (!parsed.success) return response.status(400).json({ message: 'Invalid login details.' });
   const user = await prisma.user.findUnique({ where: { email: parsed.data.email }, include: { role: true } });
   if (!user || !(await bcrypt.compare(parsed.data.password, user.passwordHash))) return response.status(401).json({ message: 'Incorrect email or password.' });
+  if (hasActiveSuspension(user)) return response.status(403).json({ message: user.suspensionEndsAt ? 'This account is temporarily restricted.' : 'This account is suspended.' });
   return response.json({ user: publicUser(user), accessToken: await createSession(response, user) });
 });
 
@@ -54,6 +56,7 @@ authRouter.post('/refresh', async (request: Request, response: Response) => {
     const payload = verifyRefreshToken(token);
     const stored = await prisma.refreshToken.findUnique({ where: { tokenHash: hashToken(token) }, include: { user: { include: { role: true } } } });
     if (!stored || stored.expiresAt < new Date() || stored.userId !== payload.sub) throw new Error('Invalid session');
+    if (hasActiveSuspension(stored.user)) throw new Error('Suspended account');
     await prisma.refreshToken.delete({ where: { id: stored.id } });
     return response.json({ user: publicUser(stored.user), accessToken: await createSession(response, stored.user) });
   } catch {

@@ -4,7 +4,7 @@ import { z } from 'zod';
 
 import { requireAuthentication, requireRole, type AuthenticatedRequest } from '../auth/auth.middleware.js';
 import { prisma } from '../lib/prisma.js';
-import { finalizeExpiredAuctions } from './auction-finalization.service.js';
+import { finalizeAuction, finalizeExpiredAuctions } from './auction-finalization.service.js';
 import { notify } from '../notifications/notification.service.js';
 import type { Server } from 'socket.io';
 
@@ -74,4 +74,10 @@ orderRouter.post('/orders/:orderId/confirm-delivery', requireRole('BUYER'), asyn
 orderRouter.post('/admin/finalize-expired-auctions', requireRole('ADMIN'), async (request, response) => {
   const results = await finalizeExpiredAuctions(request.app.get('io') as Server | undefined);
   return response.json({ results, message: results.length ? 'Expired auctions finalised.' : 'No expired live auctions need finalising.' });
+});
+
+orderRouter.post('/admin/auctions/:auctionId/finalize', requireRole('ADMIN'), async (request, response) => {
+  const result = await finalizeAuction(request.params.auctionId as string, request.app.get('io') as Server | undefined, true);
+  if (result.outcome === 'NOT_READY') return response.status(409).json({ result, message: 'This auction is not yet eligible to be closed.' });
+  return response.json({ result, message: `Auction closed: ${result.outcome.toLowerCase()}.` });
 });

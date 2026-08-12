@@ -9,6 +9,7 @@ import { bidRouter } from './bids/bid.router.js';
 import { autoBidRouter } from './bids/auto-bid.router.js';
 import { orderRouter } from './orders/order.router.js';
 import { notificationRouter } from './notifications/notification.router.js';
+import { adminRouter } from './admin/admin.router.js';
 
 export const app = express();
 
@@ -35,3 +36,4 @@ app.use('/api', bidRouter);
 app.use('/api', autoBidRouter);
 app.use('/api', orderRouter);
 app.use('/api', notificationRouter);
+app.use('/api', adminRouter);

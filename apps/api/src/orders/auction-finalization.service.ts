@@ -16,10 +16,10 @@ export type FinalizationResult = {
 // This is the business rule that converts a finished auction into an order.
 // It is deliberately kept separate from HTTP routes so a production job worker
 // can call exactly the same logic later.
-export async function finalizeAuction(auctionId: string, io?: Server): Promise<FinalizationResult> {
+export async function finalizeAuction(auctionId: string, io?: Server, forceClose = false): Promise<FinalizationResult> {
   const result: FinalizationResult = await prisma.$transaction(async (transaction): Promise<FinalizationResult> => {
     const auction = await transaction.auction.findUnique({ where: { id: auctionId } });
-    if (!auction || auction.status !== AuctionStatus.LIVE || !auction.endsAt || auction.endsAt > new Date()) {
+    if (!auction || auction.status !== AuctionStatus.LIVE || !auction.endsAt || (!forceClose && auction.endsAt > new Date())) {
       return { auctionId, outcome: 'NOT_READY' };
     }
 

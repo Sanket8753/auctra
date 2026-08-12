@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Auctra">
+  <defs>
+    <linearGradient id="auctionGold" x1="20" y1="18" x2="108" y2="110" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#E4B565"/>
+      <stop offset="1" stop-color="#B86743"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="30" fill="#294C3C"/>
+  <path d="M64 20 108 64 64 108 20 64 64 20Z" fill="none" stroke="url(#auctionGold)" stroke-width="8"/>
+  <path d="m43 75 30-30m-10-10 20 20m-37 7 20 20" fill="none" stroke="#FFF8EB" stroke-linecap="round" stroke-linejoin="round" stroke-width="8"/>
+  <circle cx="84" cy="75" r="7" fill="url(#auctionGold)"/>
+</svg>
