@@ -22,10 +22,21 @@ export type UserRiskProfile = {
 
 // This is intentionally explainable moderation, not an automatic-ban system.
 // Identity documents and other full verification checks will be added later.
-export async function getUserRiskProfile(userId: string): Promise<UserRiskProfile | null> {
+export async function getUserRiskProfile(
+  userId: string,
+): Promise<UserRiskProfile | null> {
   const user = await prisma.user.findUnique({
     where: { id: userId },
-    include: { role: true, _count: { select: { bids: true, auctions: true, reportsReceived: { where: { status: 'OPEN' } } } } },
+    include: {
+      role: true,
+      _count: {
+        select: {
+          bids: true,
+          auctions: true,
+          reportsReceived: { where: { status: 'OPEN' } },
+        },
+      },
+    },
   });
   if (!user) return null;
 
@@ -36,9 +47,14 @@ export async function getUserRiskProfile(userId: string): Promise<UserRiskProfil
     score += 30;
     reasons.push('Email address has not been verified.');
   }
-  if (user.role.name === 'SELLER' && user.sellerVerificationStatus !== SellerVerificationStatus.VERIFIED) {
+  if (
+    user.role.name === 'SELLER' &&
+    user.sellerVerificationStatus !== SellerVerificationStatus.VERIFIED
+  ) {
     score += 25;
-    reasons.push(`Seller verification is ${user.sellerVerificationStatus.toLowerCase().replace('_', ' ')}.`);
+    reasons.push(
+      `Seller verification is ${user.sellerVerificationStatus.toLowerCase().replace('_', ' ')}.`,
+    );
   }
   if (accountAgeHours < 24) {
     score += 15;
@@ -46,21 +62,44 @@ export async function getUserRiskProfile(userId: string): Promise<UserRiskProfil
   }
   if (user._count.reportsReceived > 0) {
     score += Math.min(30, user._count.reportsReceived * 10);
-    reasons.push(`${user._count.reportsReceived} open moderation report${user._count.reportsReceived === 1 ? '' : 's'} exist.`);
+    reasons.push(
+      `${user._count.reportsReceived} open moderation report${user._count.reportsReceived === 1 ? '' : 's'} exist.`,
+    );
   }
-  if (user.suspendedAt && (!user.suspensionEndsAt || user.suspensionEndsAt > new Date())) {
+  if (
+    user.suspendedAt &&
+    (!user.suspensionEndsAt || user.suspensionEndsAt > new Date())
+  ) {
     score = 100;
     reasons.push('Account is currently suspended.');
   }
-  if (!reasons.length) reasons.push('No current risk signals were found in the available profile data.');
+  if (!reasons.length)
+    reasons.push(
+      'No current risk signals were found in the available profile data.',
+    );
 
-  const verificationState = user.isEmailVerified && (user.role.name !== 'SELLER' || user.sellerVerificationStatus === SellerVerificationStatus.VERIFIED)
-    ? 'COMPLETE'
-    : user.isEmailVerified || user.sellerVerificationStatus !== SellerVerificationStatus.NOT_REQUESTED
-      ? 'PARTIAL'
-      : 'NOT_STARTED';
+  const verificationState =
+    user.isEmailVerified &&
+    (user.role.name !== 'SELLER' ||
+      user.sellerVerificationStatus === SellerVerificationStatus.VERIFIED)
+      ? 'COMPLETE'
+      : user.isEmailVerified ||
+          user.sellerVerificationStatus !==
+            SellerVerificationStatus.NOT_REQUESTED
+        ? 'PARTIAL'
+        : 'NOT_STARTED';
   return {
-    user: { id: user.id, displayName: user.displayName, email: user.email, role: user.role.name, createdAt: user.createdAt, isEmailVerified: user.isEmailVerified, sellerVerificationStatus: user.sellerVerificationStatus, suspendedAt: user.suspendedAt, suspensionEndsAt: user.suspensionEndsAt },
+    user: {
+      id: user.id,
+      displayName: user.displayName,
+      email: user.email,
+      role: user.role.name,
+      createdAt: user.createdAt,
+      isEmailVerified: user.isEmailVerified,
+      sellerVerificationStatus: user.sellerVerificationStatus,
+      suspendedAt: user.suspendedAt,
+      suspensionEndsAt: user.suspensionEndsAt,
+    },
     score,
     level: score >= 55 ? 'HIGH' : score >= 25 ? 'MEDIUM' : 'LOW',
     reasons,

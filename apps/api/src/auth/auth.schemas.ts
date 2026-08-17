@@ -1,6 +1,9 @@
 import { z } from 'zod';
 
-const password = z.string().min(8, 'Password must have at least 8 characters.').max(72);
+const password = z
+  .string()
+  .min(8, 'Password must have at least 8 characters.')
+  .max(72);
 
 export const registerSchema = z.object({
   email: z.string().trim().email().toLowerCase(),

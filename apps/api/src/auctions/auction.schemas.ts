@@ -12,10 +12,14 @@ export const createAuctionSchema = z.object({
 });
 
 export const updateAuctionSchema = createAuctionSchema.partial();
-export const scheduleAuctionSchema = z.object({
-  startsAt: z.coerce.date(),
-  endsAt: z.coerce.date(),
-}).refine((data) => data.startsAt > new Date() && data.endsAt > data.startsAt, { message: 'Start must be in the future and end must be after start.' });
+export const scheduleAuctionSchema = z
+  .object({
+    startsAt: z.coerce.date(),
+    endsAt: z.coerce.date(),
+  })
+  .refine((data) => data.startsAt > new Date() && data.endsAt > data.startsAt, {
+    message: 'Start must be in the future and end must be after start.',
+  });
 
 export const reviewAuctionSchema = z.object({
   decision: z.enum(['APPROVED', 'CHANGES_REQUESTED', 'CANCELLED']),

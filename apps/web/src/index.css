@@ -1,7 +1,13 @@
 @import 'tailwindcss';
 
 :root {
-  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family:
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    sans-serif;
   color: #25352c;
   background: #f8f4ed;
 }
@@ -11,11 +17,24 @@ body {
   min-width: 320px;
 }
 
-button, input, textarea, select { font: inherit; }
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
 
 .auction-hero {
   background:
-    radial-gradient(circle at 79% 25%, rgba(232, 183, 106, .26), transparent 24%),
-    radial-gradient(circle at 16% 82%, rgba(195, 107, 69, .18), transparent 30%),
+    radial-gradient(
+      circle at 79% 25%,
+      rgba(232, 183, 106, 0.26),
+      transparent 24%
+    ),
+    radial-gradient(
+      circle at 16% 82%,
+      rgba(195, 107, 69, 0.18),
+      transparent 30%
+    ),
     linear-gradient(118deg, #172c24 0%, #294c3c 52%, #456752 100%);
 }

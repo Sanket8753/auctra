@@ -17,5 +17,6 @@ export function canTransition(from: AuctionStatus, to: AuctionStatus) {
 }
 
 export function assertTransition(from: AuctionStatus, to: AuctionStatus) {
-  if (!canTransition(from, to)) throw new Error(`An auction cannot move from ${from} to ${to}.`);
+  if (!canTransition(from, to))
+    throw new Error(`An auction cannot move from ${from} to ${to}.`);
 }
